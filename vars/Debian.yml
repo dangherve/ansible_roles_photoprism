@@ -1,0 +1,8 @@
+---
+
+
+docker_packages:
+    - docker
+    - docker-compose
+    - docker-compose-plugin
+

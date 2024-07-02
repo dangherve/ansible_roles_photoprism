@@ -1,0 +1,37 @@
+- name: create directory
+  file:
+    path="/etc/photoprism/{{ item.user }}"
+    state=directory
+
+- name: Create  database
+  mysql_db:
+    name: "{{ item.databaseName }}"
+    state: present
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+
+- name: Create user
+  mysql_user:
+    name: "{{ item.databaseUser }}"
+    password: "{{ item.databasePassword }}"
+    host: "%"
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    priv:
+      "{{ item.databaseName }}.*: ALL,GRANT"
+
+- name: photoprism directory
+  file:
+    path: "/home/photoprism/{{ item.user }}/"
+    state: directory
+
+- name: Generate docker template
+  template:
+    src=templates/docker-compose.yml.j2
+    dest="/etc/photoprism/{{ item.user }}/docker-compose.yml"
+    mode=0644
+
+- name: Create and start services
+  community.docker.docker_compose_v2:
+        project_src: "/etc/photoprism/{{ item.user }}"
+

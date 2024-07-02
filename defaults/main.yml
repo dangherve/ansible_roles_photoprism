@@ -1,0 +1,13 @@
+baseURL: exemple.com
+
+photoprism: []
+#    - user: user
+#      password: pass
+#      databaseName: db_name
+#      databaseUser: db_user
+#      databasePassword: db_port
+#      port: 2342
+#      listeREP:
+#        - name: test
+#          path: path
+
