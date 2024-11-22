@@ -33,9 +33,10 @@ services:
     ## https://docs.photoprism.app/getting-started/troubleshooting/#fatal-server-errors
     # restart: unless-stopped
     stop_grace_period: 10s
-#USE mariadDB on local server
-#    depends_on:
-#      - mariadb
+{% if item.mariadb is not defined %}
+    depends_on:
+      - mariadb
+{% endif %}
     security_opt:
       - seccomp:unconfined
       - apparmor:unconfined
@@ -43,15 +44,21 @@ services:
     ## the left-hand side and keep the container port, e.g. "80:2342" (for HTTP) or "443:2342 (for HTTPS):
     ports:
       - "{{ item.port }}:2342"
+{% if item.mariadb is defined %}
     extra_hosts:
       - host.docker.internal:host-gateway
+{% endif %}
     ## Before you start the service, please check the following config options (and change them as needed):
     ## https://docs.photoprism.app/getting-started/config-options/
     environment:
       PHOTOPRISM_ADMIN_USER: "{{ item.user }}"                 # admin login username
       PHOTOPRISM_ADMIN_PASSWORD: "{{ item.password }}"          # initial admin password (8-72 characters)
       PHOTOPRISM_AUTH_MODE: "password"               # authentication mode (public, password)
+{% if baseURL is not defined %}
+      PHOTOPRISM_SITE_URL: "http://localhost:2342/"  # server URL in the format "http(s)://domain.name(:port)/(path)"
+{% else %}
       PHOTOPRISM_SITE_URL: "https://{{ item.user }}.{{ baseURL }}:2342/"  # server URL in the format "http(s)://domain.name(:port)/(path)"
+{% endif %}
       PHOTOPRISM_DISABLE_TLS: "false"                # disables HTTPS/TLS even if the site URL starts with https:// and a certificate is available
       PHOTOPRISM_DEFAULT_TLS: "true"                 # defaults to a self-signed HTTPS/TLS certificate if no other certificate is available
       PHOTOPRISM_ORIGINALS_LIMIT: 5000               # file size limit for originals in MB (increase for high-res video)
@@ -63,7 +70,7 @@ services:
       PHOTOPRISM_DISABLE_WEBDAV: "false"             # disables built-in WebDAV server
       PHOTOPRISM_DISABLE_SETTINGS: "false"           # disables settings UI and API
       PHOTOPRISM_DISABLE_TENSORFLOW: "false"         # disables all features depending on TensorFlow
-      PHOOPRISM_DISABLE_FACES: "false"              # disables face detection and recognition (requires TensorFlow)
+      PHOOPRISM_DISABLE_FACES: "false"               # disables face detection and recognition (requires TensorFlow)
       PHOTOPRISM_DISABLE_CLASSIFICATION: "false"     # disables image classification (requires TensorFlow)
       PHOTOPRISM_DISABLE_VECTORS: "false"            # disables vector graphics support
       PHOTOPRISM_DISABLE_RAW: "false"                # disables indexing and conversion of RAW images
@@ -79,7 +86,11 @@ services:
       PHOTOPRISM_UPLOAD_NSFW: "true"                 # allows uploads that MAY be offensive (no effect without TensorFlow)
       # PHOTOPRISM_DATABASE_DRIVER: "sqlite"         # SQLite is an embedded database that does not require a separate database server
       PHOTOPRISM_DATABASE_DRIVER: "mysql"            # MariaDB 10.5.12+ (MySQL successor) offers significantly better performance compared to SQLite
+{% if item.mariadb is not defined %}
+      PHOTOPRISM_DATABASE_SERVER: "mariadb:3306"     # MariaDB database server (hostname:port)
+{% else %}
       PHOTOPRISM_DATABASE_SERVER: "host.docker.internal:3306"     # MariaDB database server (hostname:port)
+{% endif %}
       PHOTOPRISM_DATABASE_NAME: "{{ item.databaseName }}"         # MariaDB database schema name
       PHOTOPRISM_DATABASE_USER: "{{ item.databaseUser }}"         # MariaDB database user name
       PHOTOPRISM_DATABASE_PASSWORD: "{{ item.databasePassword }}"       # MariaDB database user password
@@ -117,16 +128,39 @@ services:
 {% for folder in item.listeREP %}
       - "{{ folder.path }}:/photoprism/originals/{{ folder.name }}"               # Original media files (DO NOT REMOVE)
 {% endfor %}
-#************************************************************************************************************************************************************
-# TO CHECK
-#************************************************************************************************************************************************************
       # "/host/folder:/photoprism/folder"                # Example
       # - "/example/family:/photoprism/originals/family" # *Additional* media folders can be mounted like this
       # - "~/Import:/photoprism/import"                  # *Optional* base folder from which files can be imported to originals
+{% if baseURL is not defined %}
+      - "./storage:/photoprism/storage"                  # *Writable* storage folder for cache, database, and sidecar files (DO NOT REMOVE)
+{% else %}
       - "/home/photoprism/{{ item.user }}/storage:/photoprism/storage"                  # *Writable* storage folder for cache, database, and sidecar files (DO NOT REMOVE)
-#      - "/media/dangherve/3TO/dangherve/photo/:/photoprism/originals"               # Original media files (DO NOT REMOVE)
+{% endif %}
 
-
+{% if item.mariadb is not defined %}
+  ## MariaDB Database Server (recommended)
+  ## see https://docs.photoprism.app/getting-started/faq/#should-i-use-sqlite-mariadb-or-mysql
+  mariadb:
+    image: mariadb:11
+    ## If MariaDB gets stuck in a restart loop, this points to a memory or filesystem issue:
+    ## https://docs.photoprism.app/getting-started/troubleshooting/#fatal-server-errors
+    restart: unless-stopped
+    stop_grace_period: 5s
+    security_opt: # see https://github.com/MariaDB/mariadb-docker/issues/434#issuecomment-1136151239
+      - seccomp:unconfined
+      - apparmor:unconfined
+    command: --innodb-buffer-pool-size=512M --transaction-isolation=READ-COMMITTED --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --max-connections=512 --innodb-rollback-on-timeout=OFF --innodb-lock-wait-timeout=120
+    ## Never store database files on an unreliable device such as a USB flash drive, an SD card, or a shared network folder:
+    volumes:
+      - "./database:/var/lib/mysql" # DO NOT REMOVE
+    environment:
+      MARIADB_AUTO_UPGRADE: "1"
+      MARIADB_INITDB_SKIP_TZINFO: "1"
+      MARIADB_DATABASE: "{{ item.databaseName }}"
+      MARIADB_USER: "{{ item.databaseUser }}"
+      MARIADB_PASSWORD: "{{ item.databasePassword }}"
+      MARIADB_ROOT_PASSWORD: "{{ item.databasePassword }}"
+{% endif %}
 
   ## Watchtower upgrades services automatically (optional)
   ## see https://docs.photoprism.app/getting-started/updates/#watchtower

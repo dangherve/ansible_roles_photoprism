@@ -1,11 +1,13 @@
-baseURL: exemple.com
+#required for not localhost use
+#baseURL: exemple.com
 
 photoprism: []
 #    - user: user
 #      password: pass
 #      databaseName: db_name
 #      databaseUser: db_user
-#      databasePassword: db_port
+#      databasePassword: db_pass
+#      mariadb: localhost not present will create a mariaDb docker
 #      port: 2342
 #      listeREP:
 #        - name: test

@@ -3,12 +3,14 @@
     path="/etc/photoprism/{{ item.user }}"
     state=directory
 
-- name: Create  database
+- name: Create  database if required
   mysql_db:
     name: "{{ item.databaseName }}"
     state: present
     login_user: root
     login_password: "{{ mysql_root_password }}"
+  when: item.mariadb is defined
+
 
 - name: Create user
   mysql_user:
@@ -19,6 +21,7 @@
     login_password: "{{ mysql_root_password }}"
     priv:
       "{{ item.databaseName }}.*: ALL,GRANT"
+  when: item.mariadb is defined
 
 - name: photoprism directory
   file:
