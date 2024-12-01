@@ -4,6 +4,7 @@
 photoprism: []
 #    - user: user
 #      password: pass
+#      site: site
 #      databaseName: db_name
 #      databaseUser: db_user
 #      databasePassword: db_pass

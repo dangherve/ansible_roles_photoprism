@@ -57,7 +57,7 @@ services:
 {% if baseURL is not defined %}
       PHOTOPRISM_SITE_URL: "http://localhost:2342/"  # server URL in the format "http(s)://domain.name(:port)/(path)"
 {% else %}
-      PHOTOPRISM_SITE_URL: "https://{{ item.user }}.{{ baseURL }}:2342/"  # server URL in the format "http(s)://domain.name(:port)/(path)"
+      PHOTOPRISM_SITE_URL: "https://{{ item.site }}.{{ baseURL }}:2342/"  # server URL in the format "http(s)://domain.name(:port)/(path)"
 {% endif %}
       PHOTOPRISM_DISABLE_TLS: "false"                # disables HTTPS/TLS even if the site URL starts with https:// and a certificate is available
       PHOTOPRISM_DEFAULT_TLS: "true"                 # defaults to a self-signed HTTPS/TLS certificate if no other certificate is available
