@@ -5,7 +5,6 @@
 - include_tasks: debian.yml
   when: ansible_os_family == 'Debian'
 
-
 # install for user
 - include_tasks: photoprism.yml
   with_items: "{{ photoprism }}"
